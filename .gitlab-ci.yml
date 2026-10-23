@@ -35,11 +35,14 @@ test:
       command: [ "elasticsearch", "-Expack.security.enabled=false", "-Ediscovery.type=single-node", "-Expack.license.self_generated.type=basic" ]
     - name: opensearchproject/opensearch:2.11.0
       alias: opensearch
-      command: [ "sh", "-c", "ulimit -n 65536; ulimit -u 4096; /usr/share/opensearch/opensearch-docker-entrypoint.sh" ]
+      # single-node: skip production bootstrap checks (OpenSearch exits without a
+      # discovery config). Security off: plain HTTP on 9200 like the curl/setup:install below.
+      command: [ "sh", "-c", "ulimit -n 65536; ulimit -u 4096; /usr/share/opensearch/opensearch-docker-entrypoint.sh -Ediscovery.type=single-node -Eplugins.security.disabled=true" ]
 
   variables:
     ELASTIC_PASSWORD: e_password
     ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
 
   script:
     # Update spc (See https://github.com/shivammathur/spc for options)
@@ -101,19 +104,19 @@ test:
 
     - composer install --prefer-dist --no-progress --no-interaction
 
-    # Make sure search engine is ready
+    # Make sure search engine is ready (max 5 min, then fail instead of hanging)
     - &search_engine_wait |
       if [ "$MAGENTO_VERSION" = "2.4.8" ]; then
-        until curl -s -X GET "http://opensearch:9200/_cluster/health" > /dev/null; do
-          echo 'Waiting for OpenSearch to be ready...'
-          sleep 5
-        done
+        SEARCH_NAME=OpenSearch; SEARCH_URL="http://opensearch:9200/_cluster/health"
       else
-        until curl -s -X GET "http://elasticsearch:9200/_cluster/health" > /dev/null; do
-          echo 'Waiting for Elasticsearch to be ready...'
-          sleep 5
-        done
+        SEARCH_NAME=Elasticsearch; SEARCH_URL="http://elasticsearch:9200/_cluster/health"
       fi
+      for i in $(seq 1 60); do
+        curl -sf "$SEARCH_URL" > /dev/null && break
+        echo "Waiting for $SEARCH_NAME to be ready... ($i/60)"
+        sleep 5
+      done
+      curl -sf "$SEARCH_URL" > /dev/null || { echo "$SEARCH_NAME not ready after 5 minutes"; exit 1; }
 
     - &setup_install |
       if [ "$MAGENTO_VERSION" = "2.4.8" ]; then
@@ -168,13 +171,16 @@ test-theme-only:
       command: [ "elasticsearch", "-Expack.security.enabled=false", "-Ediscovery.type=single-node", "-Expack.license.self_generated.type=basic" ]
     - name: opensearchproject/opensearch:2.11.0
       alias: opensearch
-      command: [ "sh", "-c", "ulimit -n 65536; ulimit -u 4096; /usr/share/opensearch/opensearch-docker-entrypoint.sh" ]
+      # single-node: skip production bootstrap checks (OpenSearch exits without a
+      # discovery config). Security off: plain HTTP on 9200 like the curl/setup:install below.
+      command: [ "sh", "-c", "ulimit -n 65536; ulimit -u 4096; /usr/share/opensearch/opensearch-docker-entrypoint.sh -Ediscovery.type=single-node -Eplugins.security.disabled=true" ]
 
   variables:
     MAGENTO_VERSION: "2.4.8"
     PHP_VERSION: "8.3"
     ELASTIC_PASSWORD: e_password
     ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
 
   script:
     # Update spc (See https://github.com/shivammathur/spc for options)
