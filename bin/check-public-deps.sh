@@ -19,6 +19,11 @@ grep -q 'git\.nfq\.asia' composer.json && {
   fail=1
 }
 
+grep -q 'gitlab\.com/twint-ecommerce' composer.json && {
+  echo "FAIL: composer.json references the private gitlab.com/twint-ecommerce group"
+  fail=1
+}
+
 python3 - <<'PY' || fail=1
 import json
 import sys
