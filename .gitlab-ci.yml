@@ -75,7 +75,7 @@ test:
 
     - composer config --global http-basic.repo.magento.com $MAGENTO_PUBLIC $MAGENTO_PRIVATE
     - composer config --global http-basic.gitlab.hyva.io $HYVA_REPO_USERNAME $HYVA_REPO_TOKEN
-    - composer config --global gitlab-token.git.nfq.asia $GITLAB_ACCESS_TOKEN
+    - composer config --global http-basic.gitlab.com "$COMPOSER_GITLAB_USER" "$COMPOSER_GITLAB_TOKEN"
     # Install dependencies for plugin itself
     - |
       rm -f composer.lock
@@ -192,7 +192,7 @@ test-theme-only:
     - cd "$extension_path"
     - composer config --global http-basic.repo.magento.com $MAGENTO_PUBLIC $MAGENTO_PRIVATE
     - composer config --global http-basic.gitlab.hyva.io $HYVA_REPO_USERNAME $HYVA_REPO_TOKEN
-    - composer config --global gitlab-token.git.nfq.asia $GITLAB_ACCESS_TOKEN
+    - composer config --global http-basic.gitlab.com "$COMPOSER_GITLAB_USER" "$COMPOSER_GITLAB_TOKEN"
 
     # Checkout Magento Community template, and change working directory to magento root folder
     - cd -
