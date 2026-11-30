@@ -11,12 +11,4 @@
     <type name="Hyva\Checkout\Observer\Frontend\HyvaCheckoutSessionReset">
         <plugin name="disable_hyva_checkout_quote_id_changed" type="Twint\MagentoHyva\Plugin\DisableQuoteIdChangedObserver" />
     </type>
-
-    <type name="Hyva\Checkout\Model\Magewire\Payment\PlaceOrderServiceProvider">
-        <arguments>
-            <argument name="placeOrderServiceList" xsi:type="array">
-                <item name="twint_regular" xsi:type="object">Twint\MagentoHyva\Magewire\Payment\PlaceOrderService\TwintRegularCheckoutService</item>
-            </argument>
-        </arguments>
-    </type>
 </config>

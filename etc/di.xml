@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!--
+        Must stay in the global di.xml. Area di.xml replaces a same-named argument
+        wholesale (Magento\Framework\ObjectManager\Config\Config::_mergeConfiguration
+        uses array_replace), so declaring this list in etc/frontend/di.xml would drop
+        every other payment module's place-order service from the provider.
+    -->
+    <type name="Hyva\Checkout\Model\Magewire\Payment\PlaceOrderServiceProvider">
+        <arguments>
+            <argument name="placeOrderServiceList" xsi:type="array">
+                <item name="twint_regular" xsi:type="object">Twint\MagentoHyva\Magewire\Payment\PlaceOrderService\TwintRegularCheckoutService</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
