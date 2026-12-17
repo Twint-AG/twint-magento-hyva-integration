@@ -54,6 +54,26 @@ test:
 
     # Setup PHP
     - spc --php-version "$PHP_VERSION" --extensions "bcmath, ctype, curl, dom, fileinfo, filter,gd, hash, iconv, intl, json, libxml, mbstring, openssl, pcre, pdo_mysql, simplexml, soap, sockets, sodium, xsl, tokenizer, xmlwriter, xsl, zlib, libxml"
+    # Composer 2.9+ does not install a package with a security advisory. Ignored by ID and
+    # per PHP version, so any other advisory still fails the job. Each ID has no fixed
+    # release that installs on that PHP version. Remove an ID when the job resolves without it.
+    #   PKSA-m8t6-hj2n-hhkz  azjezz/psl (twint-ag/sdk -> php-soap/engine), medium:
+    #                        create_temporary_file() exposes the file to other local users.
+    #                        Fixed in PSL 6.4, which needs PHP 8.4. The SDK does not call it.
+    #   PKSA-1pqq-yj5w-1wd4  php-standard-library/php-standard-library (twint-ag/sdk ->
+    #                        veewee/xml), the same advisory under the new package name
+    #   PKSA-xn7j-m1zk-v6f1  laminas/laminas-filter (Magento), medium: DecompressArchive
+    #                        follows tar symlinks. The 2.x releases for PHP 8.1 have no fix.
+    #   PKSA-1hv9-tg79-ww3r  laminas/laminas-session (Magento), medium: RemoteAddr and
+    #                        HttpUserAgent validators. The fixed releases need PHP 8.2.
+    - &ignored_advisories |
+      case "$PHP_VERSION" in
+        8.1) COMPOSER_IGNORED_ADVISORIES='["PKSA-m8t6-hj2n-hhkz", "PKSA-xn7j-m1zk-v6f1", "PKSA-1hv9-tg79-ww3r"]' ;;
+        8.2) COMPOSER_IGNORED_ADVISORIES='["PKSA-m8t6-hj2n-hhkz"]' ;;
+        8.3) COMPOSER_IGNORED_ADVISORIES='["PKSA-1pqq-yj5w-1wd4"]' ;;
+        *) COMPOSER_IGNORED_ADVISORIES='[]' ;;
+      esac
+      composer config --global --json audit.ignore "$COMPOSER_IGNORED_ADVISORIES"
 
     - extension_path="/tmp/$CI_COMMIT_SHA"
     - rm -rf "$extension_path"
@@ -73,6 +93,8 @@ test:
       (
         export COMPOSER_HOME="$pristine_composer_home"
         export COMPOSER_AUTH="{\"http-basic\":{\"repo.magento.com\":{\"username\":\"$MAGENTO_PUBLIC\",\"password\":\"$MAGENTO_PRIVATE\"}}}"
+        # The new COMPOSER_HOME has no config.json, so the ignore list is set again
+        composer config --global --json audit.ignore "$COMPOSER_IGNORED_ADVISORIES"
         composer install --prefer-dist --no-progress --no-interaction
       )
 
@@ -192,6 +214,7 @@ test-theme-only:
 
     # Setup PHP
     - spc --php-version "$PHP_VERSION" --extensions "bcmath, ctype, curl, dom, fileinfo, filter,gd, hash, iconv, intl, json, libxml, mbstring, openssl, pcre, pdo_mysql, simplexml, soap, sockets, sodium, xsl, tokenizer, xmlwriter, xsl, zlib, libxml"
+    - *ignored_advisories
 
     - extension_path="/tmp/$CI_COMMIT_SHA"
     - rm -rf "$extension_path"
